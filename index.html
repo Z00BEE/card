@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="刷卡助手">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>刷卡助手</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#111827;--muted:#667085;--line:#e5e7eb;--accent:#2563eb;--good:#067647;--warn:#b54708;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#151d2e;--text:#f2f4f7;--muted:#98a2b3;--line:#26324a;--accent:#60a5fa}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
+header{padding:22px 18px 10px}h1{font-size:26px;margin:0}header p{color:var(--muted);margin:6px 0 0;font-size:14px}
+main{padding:10px 14px;max-width:760px;margin:auto}.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{font-size:18px;margin:0 0 8px}.card h3{font-size:16px;margin:0 0 6px}.muted{color:var(--muted);font-size:14px;line-height:1.55}
+.pick{font-weight:700;color:var(--accent);line-height:1.6}.rate{display:inline-block;background:rgba(37,99,235,.12);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;margin:3px 4px 3px 0}
+.warn{color:var(--warn);font-weight:700}.bad{color:var(--bad);font-weight:700}.good{color:var(--good);font-weight:700}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;max-width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);margin:5px 0 12px}
+label{font-size:14px;font-weight:700}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row>*{min-width:0}input[type="date"]{-webkit-appearance:none;appearance:none;text-align:left}
+button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:800;cursor:pointer}button.secondary{background:var(--card);color:var(--text);border:1px solid var(--line)}button.danger{background:transparent;color:var(--bad);padding:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--muted);padding:9px 2px}nav button.active{color:var(--accent)}
+.progress{height:9px;background:var(--line);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent)}
+.record{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:11px 0}.record:first-of-type{border-top:0}
+.small{font-size:13px}.search{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0}
+.ratebig{font-size:20px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}.ratebig small{font-size:12px;font-weight:700}
+.tier5{color:#d92d20}.tier3{color:#067647}.tier1{color:var(--accent)}.tier0{color:var(--muted)}
+.pointHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.pointHead h3{margin:0}
+.pointBal{font-size:22px;font-weight:900;color:var(--accent);text-align:right;white-space:nowrap}.pointBal small{font-size:13px;font-weight:700;color:var(--muted)}.balInput{width:115px;font-size:22px;font-weight:900;color:var(--accent);text-align:right;border:none;border-bottom:2px dashed var(--accent);background:transparent;padding:0 2px}
+.official{display:inline-block;margin:2px 0 8px;padding:7px 12px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-weight:800;text-decoration:none;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+th:nth-child(1),td:nth-child(1){width:27%}th:nth-child(2),td:nth-child(2){width:23%}th:nth-child(3),td:nth-child(3){width:25%}th:nth-child(4),td:nth-child(4){width:25%}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.cal .day{min-height:50px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:11px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cal .day:active{transform:scale(.97)}
+.cal .day b{font-size:13px}.cal .today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cal .selected{outline:2px solid var(--accent);outline-offset:-2px;background:rgba(37,99,235,.08)}
+.sheetWrap{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.45)}
+.sheetWrap.open{display:block}
+.sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:720px;margin:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);line-height:1.65}
+.sheet h3{margin:0 44px 8px 0;font-size:18px}.sheet .close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%;background:var(--bg);color:var(--text);border:1px solid var(--line);font-size:18px}
+.cal .ev{display:block;border-radius:6px;padding:1px 4px;margin-top:2px;font-weight:700}
+.ev-grab{background:rgba(217,45,32,.13);color:#d92d20}.ev-pay{background:rgba(180,35,24,.13);color:var(--bad)}
+.ev-stmt{background:rgba(37,99,235,.12);color:var(--accent)}.ev-point{background:rgba(181,71,8,.15);color:var(--warn)}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calnav b{font-size:17px}
+.legend{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.9}.legend span{border-radius:6px;padding:1px 6px;font-weight:700}
+.jumpbtns{display:flex;gap:8px;margin-bottom:10px}.jumpbtns button{flex:1;padding:9px 0;font-size:15px;font-weight:700;border-radius:999px;background:var(--card);color:var(--accent);border:1.5px solid var(--accent);cursor:pointer;-webkit-tap-highlight-color:transparent}.jumpbtns button:active{transform:scale(.97);background:rgba(37,99,235,.1)}
+.jumpbtns.scrollx{overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.jumpbtns.scrollx button{flex:0 0 auto;padding:9px 14px}#toTop{position:fixed;right:16px;bottom:92px;width:46px;height:46px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}#toTop.show{opacity:.92;pointer-events:auto}
+.jumpbtns.bankgrid{flex-wrap:wrap}.jumpbtns.bankgrid button{flex:1 1 14%;padding:9px 1px;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>刷卡助手</h1><p>資料基準：2026-12-12。每月 1 號更新最新規則。</p></header>
+<main>
+<section id="scenes" class="panel active">
+<div class="jumpbtns"><button type="button" data-jump="orgBenefits">刷卡組織</button><button type="button" data-jump="eticket">卡片票證</button><button type="button" data-jump="chill">Chill刷</button></div>
+<div class="search"><input id="q" type="search" placeholder="搜尋場景，例如：全聯、LINE Pay、日本"></div>
+<div id="sceneList"></div>
+<div class="card" id="orgBenefits"><h2>刷卡組織權益</h2>
+<p class="muted">卡等已全部確認（2026-12-12）。組織權益多半看卡等，活動多半要登錄且限量，消費前先確認名額。</p>
+<h3 style="color:var(--accent)">Visa（8 張，全部 Signature 御璽卡）</h3>
+<p class="muted"><b>你的卡：</b>台新@GoGo、中信中油、新光寰宇、永豐DAWAY、富邦Open Possible、元大鑽金（副卡）、LINE Bank快點卡，全部 Visa Signature。</p>
+<ul class="muted">
+<li><b>機場接送優惠價：</b>先刷國際線機票全額或國外團費 8 成以上，2026 年台北至桃園機場單程 Signature 675 元起。是優惠價，不是免費接送。</li>
+<li><b>Visa Select 海外挑戰：</b>Signature 可先登錄，2026/12/10 至 2027/2/28 每月海外累積達 US$200／US$1,200 且排名在限額內，有機會拿機場餐點或接送；不要為了排名硬刷。簽帳金融卡（快點卡）是否計入以活動頁認定為準。</li>
+<li><b>沒有 Infinite：</b>Agoda 海外連住 3 晚折 33.34%、餐飲買一送一多半限 Infinite，你的卡用不到，不用看。Agoda 指定 Visa 卡約 7% 折扣可留意，但通常輸 Mastercard World 的 12%。</li>
+</ul>
+<a class="official" href="https://visaselectrewardtw.com/campaign/C202611270001" target="_blank" rel="noopener">Visa Select 活動頁 ↗</a>
+<h3 style="color:var(--accent)">Mastercard（6 張）</h3>
+<p class="muted"><b>你的卡：</b>渣打LINE Bank（World世界卡）、台新玫瑰Giving與永豐SPORT（Titanium Business鈦金商務卡）、中信uniopen與新光OU點點（Titanium鈦金卡）、永豐DAWHO Debit（Business商務普卡）。</p>
+<ul class="muted">
+<li><b>Agoda：</b>至 2027/3/31，World 12%（上限 US$45）用渣打這張訂；其他 Mastercard 8%（上限 US$25）。都有最低消費，從專屬頁訂房，結帳頁有出現折扣才付款。</li>
+<li><b>渣打 World 注意：</b>不適用全部 World 權益，免費機場接送、免費市區停車不在這張卡介紹裡；用 Mastercard 優惠前在專區切換成這張卡確認適用性。</li>
+<li><b>Titanium Business（玫瑰Giving、SPORT）：</b>看商務卡專區，常見機場接送優惠價、eSIM、租車、U.First 通關／海外接送、貴賓室付費優惠，活動輪替。</li>
+<li><b>Titanium（uniopen）：</b>eSIM、租車、貴賓室付費優惠等活動輪替，出國前查專區。</li>
+<li><b>DAWHO Debit 商務普卡：</b>基本沒有卡等權益，當帳戶卡用就好。</li>
+<li><b>貴賓室：</b>免費次數多半是發卡銀行給的，不是 Mastercard Logo 自動附贈。</li>
+</ul>
+<a class="official" href="https://apac.mastercard.com/zh-tw/homepage" target="_blank" rel="noopener">Mastercard 台灣優惠專區 ↗</a>
+<a class="official" href="https://www.agoda.com/zh-tw/twmastercard" target="_blank" rel="noopener">Agoda Mastercard 專屬頁 ↗</a>
+<h3 style="color:var(--accent)">JCB（4 張，全部 Precious 晶緻卡）</h3>
+<p class="muted"><b>你的卡：</b>富邦J卡、新光哆啦A夢悠遊聯名卡、樂天玫瑰金卡、元大鑽金一卡通（副卡、未開卡），全部 JCB Precious 晶緻卡。</p>
+<ul class="muted">
+<li><b>晶緻卡日常權益：</b>星巴克指定大杯半價、LINE GO TAXI 滿 250 元折 50 元、LINE GO 機場接送 700 元起、Klook 國內玩樂滿 2,000 元折 200 元；多數 2026 活動至 12/31，要登錄且限量。樂天玫瑰金雖然平常沒在刷，這些權益照樣能用。</li>
+<li><b>悠遊卡自動加值 10%：</b>上限 50 元／月，只有有悠遊卡功能的哆啦A夢卡適用，每月 1／11／21 日登錄、每卡活動期間限登錄 3 次。</li>
+<li><b>機場貴賓室：</b>Precious 於 2026 年可用 LoungeKey 指定貴賓室每卡免費 2 次；日本／夏威夷指定貴賓室 2026/4/1 至 2027/3/31 服務期間最多 6 次。要帶實體卡與登機證。鑽金一卡通要先開卡才能用。</li>
+<li><b>日本購物：</b>MyJapan+、Now on Japan 輪替回饋、藥妝與百貨折扣；去日本前先登錄。</li>
+</ul>
+<a class="official" href="https://www.tw.jcb/zh-tw/consumers/platinum/airport-lounge/index.html" target="_blank" rel="noopener">JCB 貴賓室官方頁 ↗</a>
+<a class="official" href="https://www.tw.jcb/zh-tw/consumers/" target="_blank" rel="noopener">JCB 台灣持卡人優惠 ↗</a>
+<p class="muted"><b>結論：</b>最值得記的是 JCB 晶緻卡日常登錄（4 張都有資格）、Agoda 用渣打 World 12%、Visa Select 8 張 Signature 都可登錄。其他組織優惠多半是訂房與接送折扣，不改變日常刷卡排序。</p>
+</div>
+<div class="card" id="eticket"><h2>電子票證：悠遊卡／一卡通／icash</h2>
+<p class="muted">電子票證是卡片內建的儲值錢包，跟 icash Pay、LINE Pay 這種行動支付不一樣。自動加值多半不算一般消費、沒回饋，只有下面標的活動才有。</p>
+<h3 style="color:var(--accent)">悠遊卡</h3>
+<p class="muted"><b>確定有：</b>台新@GoGo（悠遊卡版）、台新玫瑰Giving（悠遊商務鈦金卡）、永豐SPORT（悠遊鈦商卡）、新光哆啦A夢悠遊聯名卡、富邦J卡、渣打LINE Bank聯名卡。</p>
+<ul class="muted">
+<li><b>JCB 晶緻自動加值 10%：</b>哆啦A夢與富邦J卡都是 JCB 晶緻＋悠遊卡，兩張都能搶登錄（每月 1／11／21 日、每卡活動期間限 3 次、上限 50 元／月，加值 500 元拿滿）。</li>
+<li><b>其他悠遊卡：</b>自動加值本身沒回饋，搭車消費累積 UUPON（要綁 UUPON App 才算）。</li>
+<li><b>清卡政策：</b>台新、永豐、中信等銀行規定悠遊聯名卡連續 1 年沒用自動加值，到期續卡會改發無票證功能版；想保留功能的卡一年至少觸發一次自動加值。</li>
+</ul>
+<h3 style="color:var(--accent)">一卡通 iPASS</h3>
+<p class="muted"><b>確定有：</b>LINE Bank快點卡、將來元大鑽金一卡通聯名卡（副卡、未開卡）。</p>
+<ul class="muted">
+<li>搭車累積一卡通綠點（1 點折 1 元、事後折抵，要先在 iPASS MONEY App 同意加入；搭車綠點效期 6 個月）。</li>
+<li>快點卡搭車扣的是一卡通錢包餘額，不是銀行帳戶；帳戶有錢但錢包沒錢又沒開自動加值會進不了站。</li>
+</ul>
+<h3 style="color:var(--accent)">icash2.0（愛金卡）</h3>
+<p class="muted"><b>確定有：</b>中信統一企業認同卡、中信uniopen聯名卡（愛金卡版）。</p>
+<ul class="muted">
+<li><b>統一認同卡：</b>icash 自動加值／儲值消費最高 3% OPENPOINT（當期消費滿 3,000 元、回饋上限 300 點／月），但合約 2026/12/31 到期、2027/1/1 起失效；失效前查 icash 餘額，餘額會退回信用卡帳戶或到 7-ELEVEN ibon 處理。</li>
+<li><b>icash2.0 ≠ icash Pay：</b>icash2.0 是實體票證錢包，icash Pay 是手機支付。uniopen 的 icash Pay 加碼 4% 用的是手機支付，拿 icash2.0 感應付款沒有那個加碼。</li>
+<li><b>uniopen 愛金卡版：</b>有 icash 自動加值 10% 活動（7-ELEVEN 繳費觸發自動加值最划算），每月要登錄，已加入提醒頁搶登錄清單。</li>
+</ul>
+<p class="muted"><b>無票證：</b>永豐DAWAY（一般版）、富邦Open Possible（虛擬卡）、元大鑽金卡（Visa版無票證，JCB版才是一卡通、Mastercard版才是icash）。<br><b>版本待確認：</b>DAWHO Debit（有／無悠遊卡）、中油、寰宇、樂天玫瑰金。確認後米米會補進來。</p>
+</div>
+<div class="card" id="chill"><h2>Chill刷指定商店（至2026/12/31）</h2>
+<p class="muted">切到 Chill刷才有。限獨立店或線上官網，百貨、外送平台、商場內的店不加碼；用實體卡、台新Pay、Apple Pay或LINE Pay（領券可疊加，10%通路最高11.5%）。</p>
+<h3 style="color:var(--accent)">10% 歡聚微醺（火鍋／燒肉／餐酒）</h3>
+<p class="muted">詹記麻辣火鍋、萬客什鍋、海底撈、屋馬燒肉、茶六燒肉堂、新村站著吃、燒肉政宗、碳佐麻里、雞湯大叔、gonna共樂遊、BRUN不然、CAFE ACME、The Antipodean、貳樓、樂子the Diner、Fake Sober、Draft Land、臺虎精釀（含啜飲室）、ABV系列、Bar TCRC、Bar Home、Phowa、MOONROCK、台灣代駕、Motodomo愛車管家</p>
+<h3 style="color:var(--accent)">10% 日常續命（手搖／咖啡）</h3>
+<p class="muted">50嵐、得正、五桐號、龜記、UG TEA、叮哥茶飲、CAFE!N、%Arabica、COMPOSE COFFEE（八曜和茶、茶之魔手官網已下架名稱，但官方註明符合類別仍可回饋）</p>
+<h3 style="color:var(--accent)">5%</h3>
+<ul class="muted">
+<li><b>約會犒賞：</b>饗饗INPARADISE、NAGOMI</li>
+<li><b>應援追星：</b>WEVERSE、K-MONSTAR、微樂客、五大唱片、仙女樹、FANME、NOL</li>
+<li><b>熬夜追更：</b>巴哈姆特、BOOK WALKER、Animate、樂天KOBO、Readmoo讀墨、Netflix、Disney+、愛爾達</li>
+<li><b>數位外掛：</b>Pinkoi</li>
+<li><b>營養補給：</b>好好生醫、POPCARE好在乎、營養師輕食、VITABOX、MYPROTEIN、UrMart優馬選品</li>
+<li><b>體態養成：</b>Anytime Fitness、健身工廠、World Gym、超核心Hypercore、KX PILATES、虎鐵健身X器械皮拉提斯、17FIT</li>
+<li><b>運動品牌：</b>Adidas、New Balance、PUMA、Onitsuka Tiger、Nike、HOKA、Salomon、lululemon</li>
+</ul>
+<h3 style="color:var(--accent)">3.3% 數位外掛</h3>
+<p class="muted">Apple直營（含官網）、Studio A（含Straight A）、DJI、Insta360、GoPro、蝦皮、淘寶、酷澎、Uber Eats</p>
+<a class="official" href="https://mkp.taishinbank.com.tw/s/2025/RichartCard_2025/index.html" target="_blank" rel="noopener">台新Richart卡官方頁 ↗</a>
+</div>
+</section>
+
+<section id="record" class="panel">
+<div class="card"><h2>記一筆刷卡</h2>
+<label>日期</label><input id="date" type="date">
+<div class="row"><div><label>場景</label><select id="scene"></select></div><div><label>金額 NT$</label><input id="amount" type="number" inputmode="numeric" min="1" placeholder="1000"></div></div>
+<label>實際刷的卡</label><select id="card"></select>
+<div class="row"><div><label>使用方式</label><select id="method"><option>實體卡</option><option>Apple Pay</option><option>LINE Pay</option><option>台新Pay</option><option>icash Pay</option><option>全支付</option><option>中油Pay</option><option>街口支付</option><option>網路輸入卡號</option><option>帳戶扣款／自動扣繳</option><option>其他</option></select></div><div><label>切換方案（台新才需要）</label><select id="scheme"><option>不適用</option><option>Pay著刷</option><option>天天刷</option><option>大筆刷</option><option>好饗刷</option><option>數趣刷</option><option>玩旅刷</option><option>假日刷</option><option>Chill刷</option></select></div></div>
+<label style="display:block;margin:4px 0 10px"><input id="registered" type="checkbox" style="width:auto;margin:0 6px 0 0">這筆已完成登錄／領券（有登錄加碼時勾選）</label>
+<div class="card" style="margin:0 0 12px"><b>預估回饋</b><div id="rewardPreview" class="muted">輸入金額、選卡片與使用方式後自動試算。</div></div>
+<label>備註（可留空）</label><input id="note" placeholder="例如：高鐵票、週一儲值">
+<button id="add" style="width:100%">儲存記錄</button>
+<p class="muted">記錄只存在這支手機的瀏覽器裡，不會上傳 GitHub。換手機前請先匯出備份。</p>
+<div class="row"><button class="secondary" id="exportBtn">匯出備份</button><button class="secondary" id="importBtn">匯入備份</button></div>
+<input id="importFile" type="file" accept="application/json" hidden>
+</div>
+<div class="card"><h2>本月額度追蹤</h2><div id="caps"></div></div>
+<div class="card"><h2>最近記錄</h2><div id="records"></div></div>
+</section>
+
+<section id="reminders" class="panel"><div class="jumpbtns"><button type="button" data-jump="grabCard">搶登錄</button><button type="button" data-jump="dateCard">登錄日期</button><button type="button" data-jump="payCard">結帳及繳款</button></div>
+<div class="card" id="calCard"><h2>月曆：搶登錄＋結帳繳款</h2>
+<div class="calnav"><button class="secondary" id="calPrev">‹ 上月</button><b id="calTitle"></b><button class="secondary" id="calNext">下月 ›</button></div>
+<div class="cal" id="calGrid"></div>
+<div class="legend"><span class="ev-grab">搶登錄</span> <span class="ev-pay">手動繳款</span> <span class="ev-stmt">結帳／自動扣繳</span> <span class="ev-point">點數到期</span></div>
+<div id="calDetail" class="muted" style="margin-top:8px">點日期看當天事項。</div></div>
+<div class="card" id="grabCard"><h2>搶登錄／領券加碼</h2><p class="muted">登錄或領券後回饋才會上升的活動，依值得程度排序。每月1號由米米重新查當月名單與開放時間。</p><div id="grabList"></div></div>
+<div class="card" id="dateCard"><h2>登錄與重要日期</h2><div id="reminderList"></div></div>
+<div class="card" id="payCard"><h2>繳款日曆</h2><div id="payList"></div>
+<p class="muted"><span class="bad">中信、富邦沒有自動扣繳，要手動繳。</span>樂天目前帳單 0 元，但每月要瞄一眼有沒有年費或換發通知。</p></div>
+</section>
+
+<section id="points" class="panel">
+<div class="card"><h2>我的點數到期追蹤</h2>
+<label>點數種類</label><select id="pointType"></select>
+<div class="row"><div><label>目前點數</label><input id="pointBalance" type="number" inputmode="numeric" min="0" placeholder="例如 1200"></div><div><label>到期日</label><input id="pointExpiry" type="date"></div></div>
+<button id="addPoint" style="width:100%">儲存點數</button>
+<p class="muted">從各 App 查到餘額與到期日後填進來；90 天內到期會標黃、30 天內標紅。資料只存在手機裡。</p>
+<div id="pointRecords"></div></div>
+<div id="pointGuide"></div>
+</section>
+
+<section id="cards" class="panel"><div class="jumpbtns bankgrid" id="cardJump"></div><div class="card" id="feeCard"><h2>年費警戒</h2><div id="feeList"></div></div>
+<div id="cardList"></div></section>
+</main>
+<div class="sheetWrap" id="calSheetWrap" aria-hidden="true"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="calSheetTitle"><button class="close" id="calSheetClose" aria-label="關閉">×</button><h3 id="calSheetTitle"></h3><div id="calSheetBody"></div></div></div>
+<button id="toTop" type="button" aria-label="回到最上面">↑</button>
+<nav>
+<button data-tab="scenes" class="active">場景</button><button data-tab="record">記帳</button><button data-tab="reminders">提醒</button><button data-tab="points">點數</button><button data-tab="cards">卡片</button>
+</nav>
+<script>
+// Bind tabs first so navigation works even if later init fails (e.g. storage blocked in preview).
+
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active");scrollTo(0,0)});
+const scenes=[
+["中油加油","中信中油聯名卡（中油Pay）","約6.8%","週一單筆儲值行動捷利卡滿3,000元，再用中油Pay加油。不要直接刷實體卡。"],
+["統一集團：7-ELEVEN、康是美、星巴克、萬家福","中信 uniopen 鈦金卡 + icash Pay","約7%起","單筆盡量199元以上；icash Pay加碼4%每月上限150點，約刷3,750元封頂。"],
+["全聯／大全聯","全支付連結將來帳戶","2%","每週上限20全點，約每週刷1,000元封頂。超過後比較哆啦A夢卡週三滿1,000元活動是否仍有效；2027年CUBE核卡後可評估全支付方案2%。"],
+["LINE Pay 小額（約600元）","LINE Bank 快點卡（週五至週日）","約4%","單筆滿600元加碼21點，每週限量600名、每人1次，要切快點吃TGIF。搶不到就用下面順序。"],
+["LINE Pay 約1,000元","將來將將卡","5%","指定通路單筆滿1,000元贈45 N點加基本0.5%，每月最多5筆。先完成當月登錄。"],
+["LINE Pay 一般金額","台新 Richart 切 Pay著刷＋領券","2.3%→3.8%","先在Richart Life領LINE Pay加碼券，2.3%＋1.5%＝最高3.8%（至2026/12/31）。DAWAY舊戶2%，千日慶登錄且累積滿30,000元才有加碼3%。"],
+["Apple Pay 一般消費","永豐 SPORT卡","5%→4%","運動達標後每月前5,000元約5%，5,000至10,000元約4%。2026年12月新光寰宇卡Apple Pay約3%排第二；2027年起寰宇改Richart權益。"],
+["餐廳／外送","將將卡（約1,000元）→ 台新切好饗刷","5%／3.3%","將將卡每月5筆額度優先給剛好1,000元出頭的單筆；大額或額度用完用台新好饗刷。"],
+["網購／AI／串流／遊戲","台新切數趣刷；App Store/Google Play可先看SPORT","3.3%／最高5%","SPORT指定電競娛樂含App Store、Google Play、Nintendo、PlayStation、Steam，與Apple Pay共用加碼上限。"],
+["百貨／Outlet／家居","台新切大筆刷","3.3%","限指定百貨、Outlet、家居與服飾品牌；不在名單就改用一般消費備用卡。"],
+["超商／量販／藥妝／交通／計程車","台新切天天刷，或依通路用uniopen／SPORT","3.3%起","7-ELEVEN、全家優先台新Pay或uniopen+icash Pay；屈臣氏、康是美、寶雅可用SPORT指定通路。"],
+["高鐵／台鐵／KKday／易遊網／55688","將將卡（約1,000元）→ 台新天天刷或玩旅刷","5%／3.3%","將將卡指定通路含高鐵、KKday、ezTravel、55688；單筆太大時百分比稀釋，改台新。"],
+["國內一般消費（無指定通路）","元大鑽金一卡通副卡（開卡後）→ uniopen","1.2%／1%","鑽金紅利效期6個月要定期折抵。SPORT運動達標前5,000元一般消費約2%，可先用。"],
+["保險費","台新 Richart 假日刷或不切換","2%／1.3%","假日刷要符合假日與支付條件；不確定就用不切換1.3%。渣打LINE Bank保費1%但現金點要滿200點才可兌換。"],
+["台灣大哥大電信費","富邦 Open Possible 代扣","約1%","月租低的話不要為3.5%硬刷滿5,000元門檻。代扣的主要價值是終身免年費。"],
+["日本／韓國／泰國實體","uniopen先刷 → 富邦J卡大筆 → 台新玩旅刷","最高11%／6%／3.3%","uniopen海外實體加碼8%每月上限500點，約前6,250元最划算；日韓泰單筆滿1,000元且J卡登錄成功可達6%，每季加碼上限1,000元。"],
+["日本 Suica／PASMO／ICOCA 儲值","富邦J卡 Apple Pay","最高10%","單筆滿2,000元、需登錄，加碼上限200元。2026年12月登錄12/18開放。"],
+["日本 PayPay／韓國 Zero Pay","全支付連結將來帳戶","加碼最高5%","每週加碼上限100全點，約刷2,000元封頂，活動至2027/1/3，之後等新規則。"],
+["其他海外實體","uniopen → 台新玩旅刷","約3%起","uniopen加碼額度用完後約3%，台新玩旅刷3.3%。一律選當地幣別，不要選台幣結帳。"],
+["海外網購","台新玩旅刷或數趣刷","3.3%","看商家分類選方案；uniopen海外一般2%，排備用。"],
+["街口支付","快點卡週末小額活動，否則一般備用卡","約4%／1.2%","台新切換刷不給街口加碼，不要誤刷。"],
+["大額分期","渣打 LINE Bank聯名卡","3期0利率","單筆滿1,000元可申請3期0利率，但分期沒有1%回饋。先比較商店分期與其他卡回饋。"],
+["備用／不要優先","DAWAY、DAWHO Debit、Open Possible、快點卡、樂天玫瑰金、渣打","—","DAWAY國內LINE Pay 2%輸台新；DAWHO Debit國內0.6%、國外2.5%；樂天玫瑰金未綁支付且沒在刷；渣打只留分期。"]
+];
+const cards=["台新玫瑰Giving卡","台新@GoGo卡","中信中油聯名卡","中信uniopen鈦金卡","中信統一企業認同卡","新光寰宇現金回饋卡","新光OU點點卡","新光哆啦A夢悠遊聯名卡","永豐DAWAY卡","永豐SPORT卡","永豐DAWHO Debit卡","富邦J卡","富邦Open Possible卡","將來將將卡","樂天JCB Precious晶緻卡（玫瑰金卡）","LINE Bank快點卡","渣打LINE Bank聯名卡","元大鑽金卡（副卡）","元大鑽金一卡通（副卡）","全支付連結將來帳戶","其他"];
+const reminders=[
+["每月1日起","將將卡理想生活登錄","當月登錄、當月消費才有加碼，不能補登。"],
+["每月","永豐SPORT運動數據同步","每月累積10,000大卡或Apple Watch圓滿畫圈10次；每10天至少開DACARD App，次月5日前上傳。"],
+["每週一","中油Pay儲值","單筆滿3,000元儲值行動捷利卡。"],
+["2026/12/18","富邦J卡日本交通卡登錄","Suica/PASMO/ICOCA儲值最高10%，限量登錄。"],
+["2026/12/20 16:00","富邦J卡日韓泰加碼登錄","單筆滿1,000元加碼3%，限20,000名。"],
+["2026/12/21","JCB悠遊卡自動加值登錄","早上9點開放。哆啦A夢、富邦J卡若2026年登錄未滿3次，兩張分開登錄，登錄後觸發500元自動加值，各拿50元回饋。"],
+["2026/12/31前","多數2026年權益到期","中信、永豐、富邦、將來、LINE Bank等活動多在年底結束；2027/1/1看新規則，不要用舊規則刷大額。"],
+["2026/12/31","中信統一企業認同卡最後一天","2027/1/1失效且不換發；先檢查自動扣繳、icash餘額與OPENPOINT效期。"],
+["2027/1/1","台新新光合併","新光三張卡改Richart權益；結帳改每月2號、Richart自動扣繳。1月扣款可能同時含台新與新光金額，帳戶要留夠。"],
+["2027/3至6月","新光換發Richart卡","寄到台新通訊地址。開卡前先查哆啦A夢卡悠遊卡餘額與功能是否延續；LINE Pay、街口、全支付要重新綁定。"],
+["每月1號","米米更新規則","搜尋各銀行最新權益、登錄日期與年費條件，有變更就提醒並更新本頁資料。"]
+];
+const payments=[
+["台新","結帳2號","自動扣繳約17號","Richart帳戶留足餘額"],
+["新光（2026年）","結帳12號","自動扣繳約28號","2027年起併入台新2號結帳"],
+["永豐","結帳16號","自動扣繳約月底","電子帳單＋自動扣繳"],
+["渣打","結帳3號","自動扣繳","電子帳單免年費"],
+["中信","結帳27號","手動繳約次月14至15號","28號收到電子帳單"],
+["富邦","結帳18號","手動繳約次月3至4號","無自動扣繳"],
+["樂天","推測結帳15號","約次月6號","目前帳單0元；每月檢查年費/換發通知"],
+["將來／LINE Bank／永豐DAWHO Debit","簽帳金融卡","刷卡即時扣款","帳戶要有足夠餘額"],
+["元大副卡","依正卡人帳單","正卡人繳款","開卡前確認年費與折抵方式"]
+];
+const fees=[
+["富邦 Open Possible","1,800元","代扣台哥大電信費終身免，勿取消代扣"],
+["富邦 J卡","1,800元","電子帳單免；J Points綁LINE Pay"],
+["渣打 LINE Bank","2,400元","電子帳單免"],
+["樂天玫瑰金","0元（終身免）","若被換發Panda J卡年費2,000元，次年刷12次＋電子帳單免"],
+["元大鑽金副卡","900元（菁英會員）","正卡人電子帳單或自動扣繳免；鈦金以上會員免"],
+["永豐 DAWAY／SPORT","各3,000元","電子帳單期間免"],
+["中信 uniopen／中油","uniopen 1,800元；中油御璽1,800／白金1,500元","電子帳單免；中油綁中油Pay亦可"],
+["台新玫瑰Giving／@GoGo","玫瑰Giving 4,500元；@GoGo依卡等3,000元","電子帳單免"],
+["新光寰宇／OU／哆啦A夢","寰宇合併前2,000元、合併後4,500元；OU與哆啦A夢合併前2,000元、合併後3,000元","2027合併首年免；2028起電子／行動帳單免"],
+["國泰 CUBE（申辦中）","首年免，次年1,800元","電子帳單或年刷12次免"]
+];
+const cardDetail=[
+["台新銀行（切權益平台，兩張卡共用）","結帳2號・Richart自動扣繳約17號・回饋台新Point（信用卡）1點=1元・入帳後次2營業日入點","玫瑰Giving卡（Mastercard Titanium Business鈦金商務卡）＋@GoGo卡（黑狗卡，Visa Signature御璽卡）",[
+["台新Pay／台新Pay+（Pay著刷）","3.8%","無固定上限（依額度）","指定通路"],
+["LINE Pay／全盈+Pay（Pay著刷）","2.3%，領券最高3.8%","領券加碼每月上限500點，約刷33,333元封頂","領券活動至2026/12/31"],
+["天天刷","3.3%","無固定上限","超商量販、交通、加油充電、藥妝"],
+["大筆刷","3.3%","無固定上限","指定百貨、Outlet、家居、服飾"],
+["好饗刷","3.3%","無固定上限","餐廳、外送、票券娛樂、指定飯店KTV"],
+["數趣刷","3.3%","無固定上限","指定電商、線上課程、遊戲串流、AI服務"],
+["玩旅刷","3.3%","無固定上限","海外實體與線上、航空、訂房、旅行社"],
+["Chill刷","最高10%，LINE Pay領券最高11.5%","依指定商家","火鍋燒肉、追星串流、運動保健，至2026/12/31"],
+["假日刷","2%","無固定上限","國內假日不限通路，含保費、LINE Pay"],
+["保費一次付清（免切換）","1.3%","無上限","或分12期0利率；保費新戶領券最高8%"],
+["一般消費","0.3%","無上限","沒切對方案就是這個"]]],
+["中國信託","結帳27號・電子帳單28號・無自動扣繳，手動繳約次月14至15號","uniopen聯名卡（Mastercard Titanium鈦金卡）",[
+["國內一般消費","1% OPENPOINT","無上限","1點=1元"],
+["統一集團指定通路","3%（1%+加碼2%）","加碼上限500點/月，約刷25,000元封頂","7-ELEVEN、康是美、星巴克等"],
+["統一集團踩點任務","再加1%至4%","上限500點/月，4%約刷12,500元封頂","不同品牌單筆滿199元：2家+1%、3家+2%、4家+3%、5家以上+4%"],
+["綁icash Pay指定商店","再加4%","上限150點/月，約刷3,750元封頂","單筆滿199元；國內最高疊到11%"],
+["國外一般消費","2%","無上限","請款後約5工作日入點"],
+["國外實體商店","3%（2%+1%）","無上限","面對面交易，含Apple Pay"],
+["國外實體再加碼","再加8%，合計最高11%","上限500點/月，約刷6,250元封頂","免登錄；加碼消費月月底加30天內入點"]]],
+["中國信託","","中油聯名卡（Visa Signature御璽卡）",[
+["中油Pay儲值行動捷利卡","加碼2%刷卡金","單筆滿500元","線上儲值"],
+["週一單筆儲值滿3,000元","再加2%","—","合計儲值加碼4%"],
+["中油Pay加油","中油VIP點數約2%＋中信紅利約0.8%","—","官方合計最高約6.8%"],
+["直接刷實體卡加油","低","—","不要這樣用"]]],
+["中國信託","","統一企業認同卡（2026/12/31結束）",[
+["icash自動加值","最高3% OPENPOINT","上限300點/月","需當月消費滿3,000元"],
+["狀態","2027/1/1失效，不換發","—","先查自動扣繳與icash餘額"]]],
+["新光銀行（2027/1/1併入台新Richart）","結帳12號・電子帳單・自動扣繳約28號","寰宇現金回饋卡（Visa Signature御璽卡）",[
+["國內一般消費","1%（0.6%+任務0.4%）","加碼上限1,000點/期","電子帳單＋新光帳戶自動扣繳"],
+["指定數位通路（Apple Pay等）","3%（再加2%）","2%部分上限200點/期，約刷10,000元封頂","2026年12月適用，2027年改Richart權益"],
+["國外消費","3%（1.5%+任務1.5%）","加碼上限1,000點/期","歐盟實體不回饋"]]],
+["新光銀行","","OU點點卡（Mastercard Titanium鈦金卡）",[
+["一般消費","0.3%","無上限","指定日活動已結束或未確認"],
+["定位","備用","—","合併後優先評估停卡"]]],
+["新光銀行","","哆啦A夢悠遊聯名卡（JCB Precious晶緻卡）",[
+["一般消費／全聯","0.3%","無上限","全聯不再優先用這張"],
+["全聯週三滿1,000元","贈500福利點，約5%","每月限量","2026年下半年是否延續未確認"],
+["JCB悠遊卡自動加值","10%","上限50元/月，加值500元封頂","每月1/11/21登錄，每卡每年限3次"]]],
+["永豐銀行","結帳16號・電子帳單・自動扣繳約月底","SPORT卡（Mastercard Titanium Business鈦金商務卡）",[
+["一般消費","1%豐點","無上限","電子帳單條件，1點=1元"],
+["運動達標加碼","再加1%","上限50點/月，約刷5,000元封頂","每月10,000大卡或圓滿畫圈10次"],
+["指定支付／通路加碼","再加3%","上限300點/月，約刷10,000元封頂","Apple Pay等行動支付、健身藥妝、App Store/Google Play/遊戲"],
+["合計","前5,000元約5%，5,000至10,000元約4%","—","運動未達標只剩約4%→1%"],
+["入點","次月結算","—","豐點100點為單位折抵帳單"]]],
+["永豐銀行","","DAWAY卡（Visa Signature御璽卡，2025舊戶）",[
+["國內一般消費","0.5% LINE POINTS","無上限","基礎回饋請款後5營業日入點"],
+["LINE Pay國內（DAWAY GO）","2%（0.5%+1.5%）","加碼上限300點/帳單週期，約刷20,000元封頂","需自動扣繳＋電子帳單＋投資問卷；加碼帳單次月底入點"],
+["LINE Pay國外（DAWAY GO）","4%","加碼上限300點/帳單週期","舊戶"],
+["千日慶登錄加碼","再加3%","上限1,000點","登錄且10至12月LINE Pay累積滿30,000元，2027年2月底入點"],
+["單筆滿萬領券","現折300元","—","LINE Pay領DAWAY限定券"]]],
+["永豐銀行","","DAWHO Debit卡（Mastercard Business商務普卡，大大等級）",[
+["國內一般消費","0.6%","無上限","簽帳金融卡，即時扣款"],
+["國外消費","2.5%","無上限","備用，不追等級"]]],
+["台北富邦","結帳18號・電子帳單・無自動扣繳，手動繳約次月3至4號","J卡（JCB Precious晶緻卡，J Points）",[
+["國內一般消費","1% LINE POINTS","無上限","電子帳單條件；須綁LINE Pay回饋才生效"],
+["日韓泰一般消費","3%","無上限","基本回饋請款後約2至3營業日入點"],
+["日韓泰實體單筆滿1,000元登錄加碼","再加3%，合計6%","加碼上限1,000元/季，約刷33,333元封頂","每月20日16:00登錄，限20,000名；加碼季後次次月底入帳"],
+["日本交通卡Apple Pay加值滿2,000元登錄","最高10%","加碼上限200元/季","每月18日16:00登錄，限10,000名"],
+["亞洲精選實體累積滿6,000元登錄","贈300元券，合計約6%","每月1張","每月19日16:00登錄，限10,000名"],
+["保費","0.5%或分期0利率","—","二選一"]]],
+["台北富邦","","Open Possible聯名卡（Visa Signature御璽卡）",[
+["台灣大哥大電信費","5G最高3.5%、4G最高2%","加碼上限500元/期","當月帳單新增消費滿5,000元才有加碼；你的月租低，不值得追"],
+["指定通路（AI、超商、加油、海外等）","最高2%","加碼上限600元/期","同樣要滿5,000元門檻"],
+["一般消費","0.5%，富邦帳戶扣繳1%","無上限","你無自動扣繳"]]],
+["將來銀行","簽帳金融卡，即時扣款・帳戶要放錢","將將卡（Visa Signature御璽卡）",[
+["一般消費","0.5% N點","無上限","1點=1元，請款後3工作日入點"],
+["理想生活指定通路登錄加碼","單筆滿1,000元加45點，合計約5%","每月5筆、上限225點","每月登錄；加碼次月底入點"],
+["全支付連結將來帳戶（全聯）","2%全點","每週上限20點，約刷1,000元封頂","活動至2027/1/3"],
+["全支付日本PayPay","加碼最高5%全點","每週上限100點，約刷2,000元封頂","活動至2027/1/3"]]],
+["樂天信用卡","無自動扣繳・未綁支付・帳單0元","JCB玫瑰金卡",[
+["目前狀態","沒在刷","—","監看換發Panda J卡通知"],
+["注意","不要假設有Panda J卡回饋","—","年費條件看上方年費警戒"]]],
+["LINE Bank","簽帳金融卡，即時扣款","快點卡（Visa Signature御璽卡）",[
+["一般消費","0.5%","無上限","現金或LINE POINTS二選一"],
+["日泰消費（切TGIF）","2.5%","無上限","至2026/12/31"],
+["週末行動支付滿600元","加21點，約4%","每週限600名","切TGIF，至2026/12/27"],
+["指定通路滿3,000元","加95點，約4%","每週限100至200名","週一至四網購、週五至日餐飲百貨影城KTV"],
+["每月5/10/15滿1,000元","加10點","每日限1,000名","不限通路"]]],
+["渣打銀行","結帳3號・電子帳單・自動扣繳","LINE Bank聯名卡（Mastercard World世界卡）",[
+["國內外一般消費／保費","1%現金點","無上限","1點=1元，滿200點才能兌換，效期2年"],
+["單筆滿1,000元分期","3期0利率","不限次數","分期沒有1%回饋"]]],
+["元大銀行","副卡・未開卡・正卡人繳款","鑽金一卡通聯名卡（JCB Precious晶緻卡，建議開這張）",[
+["國內一般消費","1.2%鑽金紅利","無上限","1點=1元，效期6個月"],
+["國外消費","2.2%","無上限","指定旅遊餐飲加碼看正卡人會員等級"]]],
+["元大銀行","","鑽金卡（Visa Signature御璽卡，副卡）",[
+["國內／國外","1.2%／2.2%","無上限","與鑽金一卡通相同，不用兩張都開"]]],
+["國泰世華（申辦中）","帳戶申辦中，CUBE新戶待申辦","CUBE卡（切權益，核卡後更新）",[
+["玩數位／樂饗購／趣旅行","Level2 3%，VIP 3.3%","無上限","國泰帳戶自動扣繳升Level2"],
+["集精選／全支付／台塑家","2%","無上限","全支付方案刷全聯2%"],
+["一般消費","0.3%","無上限","小樹點1點=1元"],
+["新戶禮","最高約500點","—","12/31前申辦，核卡30天內刷888元等任務"]]]
+]
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return (this._m||{})[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){(this._m=this._m||{})[k]=v}}};
+
+function estimateReward(){
+ const amount=+$("amount").value||0,card=$("card").value,method=$("method").value,scene=$("scene").value,scheme=$("scheme").value,reg=$("registered").checked;
+ if(!amount)return null;
+ let rate=0,point="點數",when="依銀行公告",note="";
+ const overseas=/日本|韓國|泰國|海外|國外|PayPay/.test(scene),uni=/統一|7-ELEVEN|康是美|星巴克/.test(scene);
+ if(card.includes("台新")||card.includes("玫瑰")||card.includes("@GoGo")){
+  point="台新Point";when="消費入帳後次2營業日";
+  if(method==="台新Pay")rate=3.8;
+  else if(method==="LINE Pay"){rate=reg?3.8:2.3;note=reg?"含領券加碼1.5%，領券部分約次次月底入點":"領券後可到3.8%"}
+  else if(scheme==="Chill刷")rate=10;
+  else if(["天天刷","大筆刷","好饗刷","數趣刷","玩旅刷"].includes(scheme))rate=3.3;
+  else if(scheme==="假日刷")rate=2;
+  else if(scene.includes("保險"))rate=1.3;
+  else{rate=0.3;note="記得切對當日方案可到3.3%"}
+ }else if(card.includes("uniopen")){
+  point="OPENPOINT";
+  if(overseas){rate=11;when="基本請款後約5工作日；8%加碼消費月月底加30天內";note="8%加碼上限500點/月，約刷6,250元封頂，超過部分約3%"}
+  else if(uni&&method==="icash Pay"&&amount>=199){rate=7;when="請款後約5工作日，加碼次月撥入";note="含集團3%＋icash Pay 4%（上限150點/月）；踩點最高再加4%"}
+  else if(uni){rate=3;when="請款後約5工作日";note="集團加碼上限500點/月；綁icash Pay滿199元再加4%"}
+  else if(method==="icash Pay"&&amount>=199){rate=5;when="請款後約5工作日";note="icash Pay加碼上限150點/月"}
+  else{rate=1;when="請款後約5工作日"}
+ }else if(card.includes("中油")){
+  point="刷卡金／中油VIP點數";when="次期帳單或活動結算後";
+  if(method==="中油Pay"&&scene.includes("加油")){rate=amount>=3000?6.8:4.8;note="週一單筆儲值滿3,000元才有完整加碼"}
+  else{rate=0.8;note="直接刷實體卡回饋低，改中油Pay週一儲值"}
+ }else if(card.includes("統一企業認同")){
+  point="OPENPOINT";rate=3;when="次月撥入";note="2026/12/31結束，上限300點/月"
+ }else if(card.includes("寰宇")){
+  point="新光現金點數";when="帳單結算後";
+  rate=(method==="Apple Pay"||overseas)?3:1;note="2026年12月權益，2027年改Richart"
+ }else if(card.includes("OU點點")){point="新光點數";rate=0.3;when="帳單結算後"}
+ else if(card.includes("哆啦A夢")){
+  point="現金回饋／福利點";when="帳單結算後";
+  rate=scene.includes("全聯")&&amount>=1000?5:0.3;note="全聯週三活動延續未確認"
+ }else if(card.includes("SPORT")){
+  point="豐點";when="次月結算入點";
+  if(method==="Apple Pay"||/健身|藥妝|遊戲|串流/.test(scene)){rate=5;note="運動達標前5,000元約5%，5,000至10,000元約4%，加碼上限300點/月"}
+  else{rate=2;note="運動達標一般消費約2%（上限50點/月），未達標1%"}
+ }else if(card.includes("DAWAY")){
+  point="LINE POINTS";
+  if(method==="LINE Pay"){rate=overseas?4:2;when="基礎請款後5營業日；GO加碼帳單次月底";note="需DAWAY GO資格；千日慶登錄累積滿30,000元再加3%（2027年2月底）"}
+  else{rate=overseas?2.5:0.5;when="請款後5營業日";note="綁LINE Pay才有加碼"}
+ }else if(card.includes("DAWHO")){point="現金回饋";rate=overseas?2.5:0.6;when="帳單結算後"}
+ else if(card.includes("J卡")){
+  point="LINE POINTS";
+  if(/日本|韓國|泰國/.test(scene)&&amount>=1000&&reg){rate=6;when="基本請款後約2至3營業日；加碼季後次次月底";note="加碼上限1,000元/季"}
+  else if(/日本|韓國|泰國/.test(scene)){rate=3;when="請款後約2至3營業日";note="實體單筆滿1,000元登錄後可到6%"}
+  else if(scene.includes("保險")){rate=0.5;when="請款後約2至3營業日"}
+  else{rate=1;when="請款後約2至3營業日";note="須綁LINE Pay"}
+ }else if(card.includes("Open Possible")){
+  point="現金回饋";when="次期帳單折抵";
+  rate=scene.includes("電信")?1:0.5;note="當月刷滿5,000元才有加碼至3.5%/2%，不值得追"
+ }else if(card.includes("將將")){
+  point="N點";
+  if(method==="全支付"&&scene.includes("全聯")){point="全點";rate=2;when="依全支付公告";note="每週上限20點"}
+  else if(method==="全支付"&&overseas){point="全點";rate=5;when="依全支付公告";note="每週上限100點"}
+  else if(amount>=1000&&reg){rate=(45+amount*0.005)/amount*100;when="基本請款後3工作日；加碼次月底";note="每月5筆、上限225點"}
+  else{rate=0.5;when="請款後3工作日";note="登錄後指定通路滿1,000元每筆加45點"}
+ }else if(card.includes("00快點")){
+  point="LINE POINTS／現金";
+  if(amount>=3000){rate=4;note="限量名額，切對權益才有"}
+  else if(amount>=600&&["LINE Pay","icash Pay","街口支付"].includes(method)){rate=4;note="週末限量600名，切TGIF"}
+  else rate=overseas?2.5:0.5;
+  when="活動結算後入帳"
+ }else if(card.includes("渣打")){point="現金點";rate=1;when="帳單結算後";note="滿200點才能兌換"}
+ else if(card.includes("元大")||card.includes("鑽金")){point="鑽金紅利";rate=overseas?2.2:1.2;when="帳單結算後";note="效期6個月"}
+ else if(card.includes("樂天")){point="—";rate=0;when="—";note="目前沒在刷，先確認現行權益"}
+ else{point="點數";rate=0;when="依銀行公告";note="這張卡尚未建試算規則"}
+ const pts=Math.floor(amount*rate/100);
+ return {rate:Math.round(rate*100)/100,pts,point,when,note};
+}
+function renderPreview(){
+ const r=estimateReward();
+ $("rewardPreview").innerHTML=r?`約 <b>${r.pts.toLocaleString()} ${r.point}</b>（${r.rate}%）<br>入帳時間：${r.when}${r.note?`<br>${r.note}`:""}`:"輸入金額、選卡片與使用方式後自動試算。";
+}
+["amount","card","method","scene","scheme","registered"].forEach(id=>$(id).addEventListener("input",renderPreview));
+renderPreview();
+const calEvents=(y,m)=>{
+ const ev={};const add=(d,short,k,full)=>{(ev[d]=ev[d]||[]).push([short,k,full||short])};
+ add(1,"00將將","grab","將將卡理想生活每月登錄（指定通路滿1,000元加45點）");
+ add(1,"09JCB悠遊","grab","JCB悠遊卡自動加值登錄（哆啦A夢、富邦J卡兩張分開登錄，10%，上限50元/月/卡）");
+ add(11,"09JCB悠遊","grab","JCB悠遊卡自動加值登錄（哆啦A夢、富邦J卡兩張分開登錄，10%，上限50元/月/卡）");
+ add(21,"09JCB悠遊","grab","JCB悠遊卡自動加值登錄（哆啦A夢、富邦J卡兩張分開登錄，10%，上限50元/月/卡）");
+ add(18,"16J交通","grab","16:00 富邦J卡日本交通卡加碼登錄（限10,000名，最高10%）");
+ add(19,"16J亞洲","grab","16:00 富邦J卡亞洲精選登錄（限10,000名）");
+ add(20,"16J日韓泰","grab","16:00 富邦J卡日韓泰加碼登錄（限20,000名，實體滿千6%）");
+ [5,10,15].forEach(d=>add(d,"00快點","grab","LINE Bank快點卡滿1,000元加10點（每日限1,000名）"));
+ add(2,"台新","stmt","台新結帳日");add(3,"渣打","stmt","渣打結帳日");
+ add(12,"新光","stmt","新光結帳日");add(15,"樂天","stmt","樂天結帳日（推測，帳單0元）");
+ add(16,"永豐","stmt","永豐結帳日");add(18,"富邦","stmt","富邦結帳日");add(27,"中信","stmt","中信結帳日，28號收電子帳單");
+ add(17,"台新扣","stmt","台新Richart自動扣繳約今天，確認餘額");
+ add(28,"新光扣","stmt","新光自動扣繳約今天");
+ add(4,"富邦","pay","富邦手動繳款截止約今天（無自動扣繳）");
+ add(15,"中信","pay","中信手動繳款截止約今天（無自動扣繳）");
+ if(y===2026&&m===11){add(31,"OPEN到期","point","OPENPOINT到期批，先用掉或換長榮哩程");add(31,"認同卡止","point","統一企業認同卡最後一天，查自動扣繳與icash餘額");add(31,"00CUBE","grab","國泰CUBE新戶禮申辦截止（帳戶核准後盡快辦）")}
+ if(y===2027&&m===0){add(1,"新新併","point","台新新光合併，新光三卡改Richart權益");add(1,"00更新","grab","米米搜尋各銀行最新規則並更新小程式")}
+ if(y===2027&&m===2){add(31,"Fa點到期","point","全家Fa點到期（以App為準）")}
+ if(y===2027&&m===5){add(7,"LINE到期","point","LINE POINTS到期檢查（刷一筆賺點可延180天）")}
+ return ev;
+};
+let calCursor=new Date();calCursor.setDate(1);
+function renderCal(){
+ const y=calCursor.getFullYear(),m=calCursor.getMonth();
+ $("calTitle").textContent=`${y}年${m+1}月`;
+ const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate(),ev=calEvents(y,m);
+ const today=new Date();
+ let html=["日","一","二","三","四","五","六"].map(d=>`<div class="dow">${d}</div>`).join("");
+ for(let i=0;i<first;i++)html+="<div></div>";
+ for(let d=1;d<=last;d++){
+  const isToday=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+  html+=`<div class="day${isToday?" today":""}" data-day="${d}"><b>${d}</b>${(ev[d]||[]).map(e=>`<span class="ev ev-${e[1]}">${e[0]}</span>`).join("")}</div>`;
+ }
+ $("calGrid").innerHTML=html;
+ document.querySelectorAll("#calGrid .day").forEach(el=>{
+  el.setAttribute("role","button");el.tabIndex=0;
+  const openDay=()=>{
+   document.querySelectorAll("#calGrid .day.selected").forEach(x=>x.classList.remove("selected"));
+   el.classList.add("selected");
+   const d=+el.dataset.day,list=ev[d]||[];
+   const body=list.length?list.map(e=>"・"+e[2]).join("<br>"):"這天沒有登錄、結帳或繳款事項。";
+   $("calDetail").innerHTML=`<b>${y}/${m+1}/${d}</b><br>${body}`;
+   const det=$("calDetail");det.style.background="rgba(37,99,235,.10)";det.style.borderRadius="10px";det.style.padding="8px";
+   $("calSheetTitle").textContent=`${y}/${m+1}/${d}`;
+   $("calSheetBody").innerHTML=body;
+   const wrap=$("calSheetWrap");wrap.classList.add("open");wrap.setAttribute("aria-hidden","false");
+  };
+  el.addEventListener("click",openDay);
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDay()}});
+ });
+}
+$("calPrev").onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCal()};
+$("calNext").onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
+const closeCalSheet=()=>{const wrap=$("calSheetWrap");wrap.classList.remove("open");wrap.setAttribute("aria-hidden","true")};
+$("calSheetClose").addEventListener("click",closeCalSheet);
+$("calSheetWrap").addEventListener("click",e=>{if(e.target===$("calSheetWrap"))closeCalSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCalSheet()});
+renderCal();
+
+function renderScenes(){const q=$("q").value.trim();$("sceneList").innerHTML=scenes.filter(s=>s.join(" ").includes(q)).map(s=>`<div class="card"><h3>${s[0]}</h3><div class="pick">${s[1]}</div><span class="rate">${s[2]}</span><p class="muted">${s[3]}</p></div>`).join("")||'<div class="card">找不到這個場景，換個關鍵字試試。</div>'}
+$("q").addEventListener("input",renderScenes);renderScenes();
+$("scene").innerHTML=scenes.map(s=>`<option>${s[0]}</option>`).join("");
+$("card").innerHTML=cards.map(c=>`<option>${c}</option>`).join("");
+$("date").value=new Date().toISOString().slice(0,10);
+let records=[];try{records=JSON.parse(store.get("cardRecords")||"[]")}catch(e){records=[]}
+function save(){store.set("cardRecords",JSON.stringify(records));renderRecords()}
+function monthRecords(){const m=new Date().toISOString().slice(0,7);return records.filter(r=>r.date.startsWith(m))}
+function capRow(label,value,max,unit="元"){const pct=Math.min(100,max?value/max*100:0);return `<p><b>${label}</b><br><span class="muted">${value.toLocaleString()} / ${max.toLocaleString()} ${unit}</span></p><div class="progress"><i style="width:${pct}%"></i></div>`}
+function renderRecords(){
+ const m=monthRecords();const sum=(fn)=>m.filter(fn).reduce((a,r)=>a+ +r.amount,0);
+ const sport=sum(r=>r.card.includes("SPORT"));const jj=m.filter(r=>r.card.includes("將將")&&+r.amount>=1000).length;
+ const uni=sum(r=>r.card.includes("uniopen"));const linepay=sum(r=>r.scene.includes("LINE Pay"));
+ $("caps").innerHTML=capRow("SPORT 指定支付加碼額度（約）",sport,10000)+capRow("將將卡滿1,000元加碼筆數",jj,5,"筆")+capRow("uniopen icash Pay加碼約封頂金額",uni,3750)+capRow("LINE Pay 本月記錄金額",linepay,20000);
+ $("records").innerHTML=records.slice().reverse().slice(0,30).map(r=>`<div class="record"><div><b>${r.scene}</b><div class="muted small">${r.date}・${r.card}${r.method?"・"+r.method:""}${r.note?"・"+r.note:""}${r.reward?`<br>${r.reward}`:""}</div></div><div><b>NT$${(+r.amount).toLocaleString()}</b><br><button class="danger" onclick="delRecord('${r.id}')">刪除</button></div></div>`).join("")||'<p class="muted">還沒有記錄。刷完卡回來輸入金額就好。</p>';
+}
+window.delRecord=id=>{records=records.filter(r=>r.id!==id);save()};
+$("add").onclick=()=>{const amount=+$("amount").value;if(!amount)return alert("請輸入金額");const est=estimateReward();records.push({id:Date.now()+"",date:$("date").value,scene:$("scene").value,card:$("card").value,method:$("method").value,scheme:$("scheme").value,registered:$("registered").checked,amount,note:$("note").value.trim(),reward:est?`約${est.pts} ${est.point}（${est.rate}%）・${est.when}`:""});$("amount").value="";$("note").value="";save();alert("已記錄")};
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="card-records-backup.json";a.click()};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{records=JSON.parse(t);save();alert("匯入完成")})};
+renderRecords();
+$("reminderList").innerHTML=reminders.map(r=>`<div class="record"><div><b>${r[1]}</b><div class="muted small">${r[2]}</div></div><b>${r[0]}</b></div>`).join("");
+$("payList").innerHTML="<table><tr><th>銀行</th><th>結帳</th><th>繳款</th><th>注意</th></tr>"+payments.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join("")+"</table>";
+let feeChecks={};try{feeChecks=JSON.parse(store.get("feeChecks")||"{}")}catch(e){}
+$("feeList").innerHTML="<table><tr><th>卡別</th><th>年費</th><th>免年費條件</th><th>確認</th></tr>"+fees.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td><td style="text-align:center"><input type="checkbox" class="feeCheck" data-card="${f[0]}" ${feeChecks[f[0]]?"checked":""} style="width:22px;height:22px"></td></tr>`).join("")+"</table>";
+document.querySelectorAll(".feeCheck").forEach(c=>c.addEventListener("change",()=>{feeChecks[c.dataset.card]=c.checked;store.set("feeChecks",JSON.stringify(feeChecks))}));
+const officialLinks={
+"玫瑰Giving卡（Mastercard Titanium Business鈦金商務卡）＋@GoGo卡（黑狗卡，Visa Signature御璽卡）":"https://mkp.taishinbank.com.tw/TsCms/marketing/expose/WM_20260701105419446/index.html",
+"uniopen聯名卡（Mastercard Titanium鈦金卡）":"https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+"中油聯名卡（Visa Signature御璽卡）":"https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html",
+"統一企業認同卡（2026/12/31結束）":"https://www.ctbcbank.com/",
+"寰宇現金回饋卡（Visa Signature御璽卡）":"https://www.skbank.com.tw/","OU點點卡（Mastercard Titanium鈦金卡）":"https://www.skbank.com.tw/","哆啦A夢悠遊聯名卡（JCB Precious晶緻卡）":"https://www.skbank.com.tw/",
+"SPORT卡（Mastercard Titanium Business鈦金商務卡）":"https://bank.sinopac.com/sinopacBT/webevents/2008_SportCard2/index.html",
+"DAWAY卡（Visa Signature御璽卡，2025舊戶）":"https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+"DAWHO Debit卡（Mastercard Business商務普卡，大大等級）":"https://bank.sinopac.com/",
+"J卡（JCB Precious晶緻卡，J Points）":"https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm",
+"Open Possible聯名卡（Visa Signature御璽卡）":"https://www.fubon.com/banking/Personal/credit_card/all_card/OpenPossible/OpenPossible.htm",
+"將將卡（Visa Signature御璽卡）":"https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186",
+"JCB玫瑰金卡":"https://www.rakuten-card.com.tw/","快點卡（Visa Signature御璽卡）":"https://www.linebank.com.tw/",
+"LINE Bank聯名卡（Mastercard World世界卡）":"https://www.sc.com/tw/","鑽金一卡通聯名卡（JCB Precious晶緻卡，建議開這張）":"https://www.yuantabank.com.tw/",
+"鑽金卡（Visa Signature御璽卡，副卡）":"https://www.yuantabank.com.tw/","CUBE卡（切權益，核卡後更新）":"https://www.cathaybk.com.tw/"};
+function rateHtml(t){
+ const m=t.match(/(\d+(?:\.\d+)?)%/);
+ if(!m)return `<span class="ratebig tier0">${t}</span>`;
+ const v=parseFloat(m[1]),tier=v>=5?"tier5":v>=3?"tier3":v>=1?"tier1":"tier0";
+ const rest=t.replace(m[0],"").trim();
+ return `<span class="ratebig ${tier}">${m[0]}</span>${rest?`<div class="muted small">${rest}</div>`:""}`;
+}
+$("cardList").innerHTML=cardDetail.map((b,i)=>`<div class="card" id="card-${i}"><h3>${b[0]}</h3>${b[1]?`<p class="muted">${b[1]}</p>`:""}<h3 style="color:var(--accent)">${b[2]}</h3>${officialLinks[b[2]]?`<a class="official" href="${officialLinks[b[2]]}" target="_blank" rel="noopener">官網詳細說明 ↗</a>`:""}<table><tr><th>項目</th><th>回饋</th><th>上限／最多刷</th><th>條件</th></tr>${b[3].filter(r=>!["入點","定位","注意"].includes(r[0])).slice().sort((x,y)=>(y[0].includes("一般消費")?1:0)-(x[0].includes("一般消費")?1:0)).map(r=>`<tr><td><b>${r[0]}</b></td><td>${rateHtml(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table></div>`).join("");
+(()=>{const seen={};cardDetail.forEach((b,i)=>{const name=b[0].split("（")[0].replace("銀行","").replace("信用卡","").replace("中國信託","中信").replace("國泰世華","國泰").replace("台北富邦","富邦");if(!(name in seen)){seen[name]=i;const btn=document.createElement("button");btn.type="button";btn.textContent=name;btn.dataset.jump="card-"+i;$("cardJump").appendChild(btn);}});})();
+
+const pointInfo=[
+["LINE POINTS","最後一次獲點起180天","1點=1元","LINE Pay折抵消費最直接；不要換低於1點1元的商品券。到期前只要再獲得1點，全部點數效期重新延長180天；單純使用點數不會延長。"],
+["OPENPOINT","當年度點數用到次年12/31","1點=1元","7-ELEVEN、康是美等統一集團直接折抵；有在累積長榮哩程可評估135點換200哩。2025年累積的點數2026/12/31到期，12月優先檢查。"],
+["麥當勞點點卡點數","依App顯示","依兌換品項","與M Point分開計算、不能互轉。套餐、冰淇淋、薯餅通常較划算；來不及用可先換電子商品券延長。"],
+["全家 Fa點","當年度點數隔年3/31到期","300點=1元","直接折抵最不划算；優先看App兌點趣的免費換與點數加價購，其次點數交換或轉給親友。"],
+["台新Point（信用卡）","2年，生日月次月月底清除2年前點數","1點=1元","Richart Life折抵未出帳消費（每筆上限30%）、台新Pay點加金，或換哩程。停掉所有台新信用卡前先用完。"],
+["永豐豐點","依DACARD App顯示","1點=1元","設定自動折抵信用卡帳單最省事，100點為單位；不要放到轉紅利點。"],
+["將來 N點","依將來App顯示","1點=1元","折抵消費或帳單；每月5筆加碼拿到的點數記得定期用。"],
+["全支付全點","依App顯示","1點=1元","全聯直接折抵。"],
+["元大鑽金紅利","6個月","1點=1元","效期最短，折抵帳單優先；副卡點數歸戶方式先與正卡人確認。"],
+["渣打現金點","入帳後2年","1點=1元","滿200點才能兌換，門檻高；有餘額就找機會兌換，不要繼續累積。"],
+["momo幣（momo購物網）","主餘額依App顯示；Pro每週五+10點效期到次週四、每月1號+50點效期到該月倒數第二天","1點=1元","Pro短效期批次由小程式自動計算顯示，購物先用這批。"],
+["新光點數","2027/1/1合併轉換","現金點1:1轉台新Point","現金點合併後等值轉換，不用急著用；轉完併入台新Point一起折抵。"]
+];
+$("pointType").innerHTML=pointInfo.map(p=>`<option>${p[0]}</option>`).join("");
+const pointBalances={"LINE POINTS":"0","OPENPOINT":"0","全家 Fa點":"0","麥當勞點點卡點數":"0","台新Point（信用卡）":"0","momo幣（momo購物網）":"0","將來 N點":"0","全支付全點":"0","新光點數":"0","永豐豐點":"0","元大鑽金紅利":"0","渣打現金點":"0"};
+try{Object.assign(pointBalances,JSON.parse(store.get("pointBalances")||"{}"))}catch(e){}
+function momoShort(){
+ const now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const proEnd=new Date(2027,9,29);
+ const sinceFri=(d.getDay()+2)%7;
+ const fri=new Date(d);fri.setDate(d.getDate()-sinceFri);
+ const friExp=new Date(fri);friExp.setDate(fri.getDate()+6);
+ const first=new Date(d.getFullYear(),d.getMonth(),1);
+ const monthExp=new Date(d.getFullYear(),d.getMonth()+1,0);monthExp.setDate(monthExp.getDate()-1);
+ const fmt=x=>`${x.getMonth()+1}/${x.getDate()}`;
+ let parts=[];
+ if(fri<=proEnd&&d<=friExp)parts.push(`週五+10點（${fmt(fri)}入帳，效期到次週四${fmt(friExp)}）`);
+ if(first<=proEnd&&d<=monthExp)parts.push(`每月1號+50點（效期到${fmt(monthExp)}）`);
+ return parts.length?`<br><b>Pro短效期（自動計算）：</b>${parts.join("；")}`:"";
+}
+const pointExpiry={"OPENPOINT":"2026-12-31","新光點數":"2027-01-01"};
+function momoNextExpiry(){
+ const now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const proEnd=new Date(2027,9,29);
+ const sinceFri=(d.getDay()+2)%7;
+ const fri=new Date(d);fri.setDate(d.getDate()-sinceFri);
+ const friExp=new Date(fri);friExp.setDate(fri.getDate()+6);
+ const first=new Date(d.getFullYear(),d.getMonth(),1);
+ const monthExp=new Date(d.getFullYear(),d.getMonth()+1,0);monthExp.setDate(monthExp.getDate()-1);
+ let cands=[];
+ if(fri<=proEnd&&d<=friExp)cands.push(friExp);
+ if(first<=proEnd&&d<=monthExp)cands.push(monthExp);
+ if(!cands.length)return new Date(2027,11,31);
+ return cands.sort((a,b)=>a-b)[0];
+}
+const sortedPointInfo=pointInfo.slice().sort((a,b)=>{
+ const balA=parseFloat(pointBalances[a[0]])||0,balB=parseFloat(pointBalances[b[0]])||0;
+ if((balA>0)!==(balB>0))return balA>0?-1:1;
+ const expA=a[0].startsWith("momo")?momoNextExpiry():(pointExpiry[a[0]]?new Date(pointExpiry[a[0]]+"T00:00:00"):new Date(9999,0,1));
+ const expB=b[0].startsWith("momo")?momoNextExpiry():(pointExpiry[b[0]]?new Date(pointExpiry[b[0]]+"T00:00:00"):new Date(9999,0,1));
+ return expA-expB;
+});
+$("pointGuide").innerHTML=sortedPointInfo.map(p=>`<div class="card"><div class="pointHead"><h3>${p[0]}</h3>${pointBalances[p[0]]!==undefined?`<div class="pointBal"><input class="balInput" data-point="${p[0]}" type="number" step="0.01" inputmode="decimal" value="${pointBalances[p[0]]}"><small> 點</small></div>`:""}</div><span class="rate">${p[2]}</span><p class="muted"><b>效期：</b>${p[1]}<br><b>最划算用法：</b>${p[3]}${p[0].startsWith("momo")?momoShort():""}</p></div>`).join("");
+document.querySelectorAll(".balInput").forEach(inp=>inp.addEventListener("change",()=>{pointBalances[inp.dataset.point]=inp.value;store.set("pointBalances",JSON.stringify(pointBalances))}));
+let pointRecords=[];try{pointRecords=JSON.parse(store.get("pointRecords")||"[]")}catch(e){pointRecords=[]}
+
+function renderPoints(){
+ const today=new Date();today.setHours(0,0,0,0);
+ $("pointRecords").innerHTML=pointRecords.slice().sort((a,b)=>a.expiry.localeCompare(b.expiry)).map(r=>{
+  const days=Math.ceil((new Date(r.expiry+"T00:00:00")-today)/86400000);
+  const cls=days<0?"bad":days<=30?"bad":days<=90?"warn":"good";
+  const label=days<0?`已過期 ${-days} 天`:days===0?"今天到期":`剩 ${days} 天`;
+  return `<div class="record"><div><b>${r.type}</b><div class="muted small">${(+r.balance).toLocaleString()} 點・到期 ${r.expiry}</div></div><div><b class="${cls}">${label}</b><br><button class="danger" onclick="delPoint('${r.id}')">刪除</button></div></div>`}).join("")||'<p class="muted">還沒填點數。先從 LINE、OPENPOINT、全家、麥當勞、Richart Life 查餘額與到期日。</p>';
+}
+window.delPoint=id=>{pointRecords=pointRecords.filter(r=>r.id!==id);store.set("pointRecords",JSON.stringify(pointRecords));renderPoints()};
+$("addPoint").onclick=()=>{if(!$("pointExpiry").value)return alert("請填到期日");pointRecords.push({id:Date.now()+"",type:$("pointType").value,balance:+$("pointBalance").value||0,expiry:$("pointExpiry").value});store.set("pointRecords",JSON.stringify(pointRecords));renderPoints();alert("已儲存")};
+renderPoints();
+
+const grabs=[
+["必搶","富邦J卡日韓泰加碼","每月20日16:00登錄，限20,000名","基本3%＋加碼3%＝6%，單筆滿1,000元，加碼每季上限1,000元。登錄一次當季有效。"],
+["必搶","富邦J卡日本交通卡加碼","每月18日16:00登錄，限10,000名","Suica/PASMO/ICOCA單筆加值滿2,000元，基本3%＋加碼7%＝10%，加碼每季上限200元。"],
+["必做","將將卡理想生活","每月1日起在將來App登錄","登錄後指定通路單筆滿1,000元每筆加45 N點，每月5筆。沒登錄整月沒加碼。"],
+["必搶","JCB悠遊卡自動加值","每月1/11/21早上9點登錄，每卡每年限3次","兩張都是JCB晶緻＋悠遊卡，自動加值10%回饋，上限50元/月/卡，加值500元拿滿。2026年剩12/21最後機會，兩張分開登錄、分開計算次數。"],
+["值得","中信uniopen icash自動加值","每月登錄，愛金卡版適用","icash2.0自動加值10% OPENPOINT，7-ELEVEN繳費觸發自動加值最划算；上限與名額以當月活動頁為準，米米每月1號查。注意icash2.0感應付款沒有icash Pay的4%加碼。"],
+["值得","台新LINE Pay領券","Richart Life／台新官方LINE領券","Pay著刷2.3%＋領券加碼1.5%＝最高3.8%，活動至2026/12/31。領券後LINE Pay排序上升到將將卡之後、一般台新之前。"],
+["值得","台新Chill刷指定店","切Chill刷，LINE Pay領券可疊加","指定火鍋燒肉、追星串流、運動保健最高10%，綁LINE Pay領券最高11.5%，至2026/12/31。去指定店前先查名單。"],
+["條件型","永豐DAWAY千日慶","限量登錄100,000名，至2026/12/31","LINE Pay累積滿30,000元加碼3%，上限1,000點。舊戶疊加後約5%；但要先確認10月以來累積金額，差太多不要硬刷。"],
+["條件型","永豐DAWAY單筆滿萬折300","LINE Pay領DAWAY限定券","單筆滿10,000元現折300元，等於多3%。有大筆LINE Pay消費時先領券。"],
+["順手搶","LINE Bank快點卡限量加碼","切TGIF/YOLO，週末10:00起搶名額","週五至週日行動支付滿600元加21點（每週600名）；滿3,000元指定通路加95點（每週100至200名）；每月5/10/15滿1,000元加10點（每日1,000名）。活動至2026/12/27。"],
+["順手搶","中信卡Yahoo週五網購日","每週五15:00登記，限100名","Yahoo購物累積滿2,000元享5% OPENPOINT，每週上限200點。名額很少，有要買再搶。"],
+["條件型","富邦J卡亞洲精選","每月19日16:00登錄，限10,000名","中國、港澳、新加坡、馬來西亞、越南實體累積滿6,000元贈300元券，合計約6%。"],
+["條件型","台新保費新戶領券","Richart Life領券","保費一次付清領券最高8%，限保費新戶。有保費要繳先查資格。"],
+["免登錄","中信uniopen踩點與icash Pay加碼","免登錄免領券","統一集團不同品牌各滿199元，踩點加碼最高4%；icash Pay加碼4%上限150點/月。只要記得刷對方式。"],
+["免登錄","永豐SPORT運動加碼","免登錄，要達運動門檻","每月10,000大卡或圓滿畫圈10次，指定支付加碼3%上限300點。記得同步DACARD。"],
+["免登錄","中油週一儲值","免登錄，週一操作","單筆儲值滿3,000元多2%。"],
+["目前無","樂天玫瑰金、渣打LINE Bank、元大鑽金、Open Possible","無值得搶的登錄加碼","Open Possible加碼靠當月刷滿5,000元門檻，不值得追；元大加碼看正卡人會員等級；樂天與渣打維持監看。"]
+];
+const grabLinks={"富邦J卡":"https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm","將將卡":"https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186","JCB悠遊":"https://www.easycard.com.tw/offer?cls=1506473503,1508721839,&id=1762932523","台新":"https://mkp.taishinbank.com.tw/TsCms/marketing/expose/WM_20260701105419446/index.html","永豐DAWAY":"https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html","LINE Bank":"https://www.linebank.com.tw/","中信卡":"https://www.ctbcbank.com/","中信uniopen":"https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html","永豐SPORT":"https://bank.sinopac.com/sinopacBT/webevents/2008_SportCard2/index.html","中油":"https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html"};
+function grabLink(title){const k=Object.keys(grabLinks).find(k=>title.startsWith(k));return k?`<a class="official" href="${grabLinks[k]}" target="_blank" rel="noopener">前往</a>`:""}
+$("grabList").innerHTML=grabs.map(g=>`<div class="record"><div><b><span class="rate">${g[0]}</span> ${g[1]}</b><div class="muted small">${g[2]}<br>${g[3]}</div></div><div>${grabLink(g[1])}</div></div>`).join("");
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:"smooth",block:"start"});}));
+const toTopBtn=document.getElementById("toTop");
+window.addEventListener("scroll",()=>{toTopBtn.classList.toggle("show",window.scrollY>400);},{passive:true});
+toTopBtn.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+</script>
+</body></html>
