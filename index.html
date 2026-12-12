@@ -54,6 +54,7 @@ th:nth-child(1),td:nth-child(1){width:27%}th:nth-child(2),td:nth-child(2){width:
 .jumpbtns{display:flex;gap:8px;margin-bottom:10px}.jumpbtns button{flex:1;padding:9px 0;font-size:15px;font-weight:700;border-radius:999px;background:var(--card);color:var(--accent);border:1.5px solid var(--accent);cursor:pointer;-webkit-tap-highlight-color:transparent}.jumpbtns button:active{transform:scale(.97);background:rgba(37,99,235,.1)}
 .jumpbtns.scrollx{overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.jumpbtns.scrollx button{flex:0 0 auto;padding:9px 14px}#toTop{position:fixed;right:16px;bottom:92px;width:46px;height:46px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}#toTop.show{opacity:.92;pointer-events:auto}
 .jumpbtns.bankgrid{flex-wrap:wrap}.jumpbtns.bankgrid button{flex:1 1 14%;padding:9px 1px;font-size:13px;white-space:nowrap}
+.smallbtn{padding:5px 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font-weight:700;cursor:pointer;margin-top:4px}.vrecord{border-top:1px solid var(--line);padding:11px 8px;border-radius:8px}.vrecord:first-of-type{border-top:0}.vrecord.warn90{background:rgba(234,179,8,.14)}.vrecord.warn30{background:rgba(220,38,38,.10)}.vrecord.expired{background:rgba(220,38,38,.16);color:#b91c1c}
 </style>
 </head>
 <body>
@@ -180,6 +181,16 @@ th:nth-child(1),td:nth-child(1){width:27%}th:nth-child(2),td:nth-child(2){width:
 <button id="addPoint" style="width:100%">儲存點數</button>
 <p class="muted">從各 App 查到餘額與到期日後填進來；90 天內到期會標黃、30 天內標紅。資料只存在手機裡。</p>
 <div id="pointRecords"></div></div>
+<div class="card"><h2>咖啡／票券到期追蹤</h2>
+<p class="muted">寄杯、即享券、電影票、餐券都放這裡，依到期日排序，30天內變紅、90天內變黃。用掉一張按「用1張」。</p>
+<div class="grid">
+<div><label>名稱</label><input id="voucherName" type="text" placeholder="例如：全家大冰美寄杯"></div>
+<div><label>數量</label><input id="voucherQty" type="number" min="1" step="1" inputmode="numeric" value="1"></div>
+<div><label>到期日</label><input id="voucherExpiry" type="date"></div>
+<div><label>備註（選填）</label><input id="voucherNote" type="text" placeholder="例如：LINE禮物、門市限定"></div>
+</div>
+<button class="primary" id="addVoucher">新增票券</button>
+<div id="voucherList"></div></div>
 <div id="pointGuide"></div>
 </section>
 
@@ -641,5 +652,26 @@ document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",(
 const toTopBtn=document.getElementById("toTop");
 window.addEventListener("scroll",()=>{toTopBtn.classList.toggle("show",window.scrollY>400);},{passive:true});
 toTopBtn.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+let vouchers=[];try{vouchers=JSON.parse(store.get("vouchers")||"[]")}catch(e){vouchers=[]}
+function renderVouchers(){
+ const today=new Date();today.setHours(0,0,0,0);
+ const list=vouchers.slice().sort((a,b)=>(a.expiry||"9999").localeCompare(b.expiry||"9999"));
+ $("voucherList").innerHTML=list.length?list.map(v=>{
+  const days=v.expiry?Math.ceil((new Date(v.expiry+"T00:00:00")-today)/86400000):null;
+  const cls=days===null?"":days<0?"expired":days<=30?"warn30":days<=90?"warn90":"";
+  const when=days===null?"無到期日":days<0?`已過期${-days}天`:days===0?"今天到期":`剩${days}天`;
+  return `<div class="vrecord ${cls}"><b>${v.name}</b> × ${v.qty}<br><span class="muted">${v.expiry||""} ${when}${v.note?"・"+v.note:""}</span><br><button class="smallbtn" data-vuse="${v.id}">用1張</button> <button class="smallbtn" data-vdel="${v.id}">刪除</button></div>`;
+ }).join(""):'<p class="muted">還沒有票券，先把寄杯和即享券加進來吧。</p>';
+ document.querySelectorAll("[data-vuse]").forEach(b=>b.addEventListener("click",()=>{const v=vouchers.find(x=>x.id===b.dataset.vuse);if(!v)return;v.qty-=1;if(v.qty<=0)vouchers=vouchers.filter(x=>x.id!==v.id);store.set("vouchers",JSON.stringify(vouchers));renderVouchers();}));
+ document.querySelectorAll("[data-vdel]").forEach(b=>b.addEventListener("click",()=>{vouchers=vouchers.filter(x=>x.id!==b.dataset.vdel);store.set("vouchers",JSON.stringify(vouchers));renderVouchers();}));
+}
+$("addVoucher").addEventListener("click",()=>{
+ const name=$("voucherName").value.trim();if(!name){alert("先輸入票券名稱");return;}
+ vouchers.push({id:"v"+Date.now(),name,qty:Math.max(1,parseInt($("voucherQty").value)||1),expiry:$("voucherExpiry").value,note:$("voucherNote").value.trim()});
+ store.set("vouchers",JSON.stringify(vouchers));
+ $("voucherName").value="";$("voucherQty").value="1";$("voucherExpiry").value="";$("voucherNote").value="";
+ renderVouchers();
+});
+renderVouchers();
 </script>
 </body></html>
