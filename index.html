@@ -528,7 +528,7 @@ $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().the
 renderRecords();
 // iPhone 捷徑帶入：?amount=1000&merchant=店名&method=Apple Pay&card=SPORT&auto=1
 (function(){
- const q=new URLSearchParams(location.search);
+ const q=new URLSearchParams(location.search);new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>{if(!q.has(k))q.set(k,v)});
  const amt=parseFloat((q.get("amount")||"").replace(/[^0-9.]/g,""));
  const merchant=(q.get("merchant")||"").trim();
  if(!amt&&!merchant)return;
