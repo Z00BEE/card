@@ -541,7 +541,7 @@ renderRecords();
  const mm=methodMap.find(x=>mRaw.includes(x[0]));if(mm)$("method").value=mm[1];
  const cRaw=(q.get("card")||"").toLowerCase();
  let matched="";
- if(cRaw){const keys=["sport","daway","寰宇","將將","uniopen","中油","open possible","快點","玫瑰giving","gogo","ou","哆啦","樂天","渣打","dawho","j卡","統一企業"];const hit=keys.find(k=>cRaw.includes(k));if(hit){const opt=[...$("card").options].find(o=>o.value.toLowerCase().includes(hit));if(opt){$("card").value=opt.value;matched=opt.value}}}
+ if(cRaw){const keys=["sport","daway","寰宇","將將","uniopen","中油","open possible","快點","玫瑰giving","gogo","台新","ou","哆啦","樂天","渣打","dawho","j卡","統一企業"];const hit=keys.find(k=>cRaw.includes(k));if(hit){const opt=[...$("card").options].find(o=>o.value.toLowerCase().includes(hit));if(opt){$("card").value=opt.value;matched=opt.value}}}
  const sceneOpts=[...$("scene").options].map(o=>o.value);
  if($("method").value==="LINE Pay"){$("scene").value=sceneOpts.find(s=>s.includes("LINE Pay")&&(amt>=1000?s.includes("約1,000"):s.includes("一般金額")))||$("scene").value}
  else if($("method").value==="Apple Pay"){$("scene").value=sceneOpts.find(s=>s.includes("Apple Pay"))||$("scene").value}
