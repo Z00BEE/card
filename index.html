@@ -145,7 +145,7 @@ th:nth-child(1),td:nth-child(1){width:27%}th:nth-child(2),td:nth-child(2){width:
 </section>
 
 <section id="record" class="panel">
-<div class="card"><h2>記一筆刷卡</h2>
+<div class="card"><h2>記一筆刷卡</h2><div id="shortcutBanner" class="muted" style="display:none;margin-bottom:10px"></div>
 <label>日期</label><input id="date" type="date">
 <div class="row"><div><label>場景</label><select id="scene"></select></div><div><label>金額 NT$</label><input id="amount" type="number" inputmode="numeric" min="1" placeholder="1000"></div></div>
 <label>實際刷的卡</label><select id="card"></select>
@@ -526,6 +526,38 @@ $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(records,null,2)]
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{records=JSON.parse(t);save();alert("匯入完成")})};
 renderRecords();
+// iPhone 捷徑帶入：?amount=1000&merchant=店名&method=Apple Pay&card=SPORT&auto=1
+(function(){
+ const q=new URLSearchParams(location.search);
+ const amt=parseFloat((q.get("amount")||"").replace(/[^0-9.]/g,""));
+ const merchant=(q.get("merchant")||"").trim();
+ if(!amt&&!merchant)return;
+ document.querySelector('nav button[data-tab="record"]').click();
+ if(amt)$("amount").value=Math.round(amt);
+ if(merchant)$("note").value=merchant;
+ const d=q.get("date");if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d))$("date").value=d;
+ const mRaw=(q.get("method")||"").toLowerCase();
+ const methodMap=[["apple","Apple Pay"],["line","LINE Pay"],["icash","icash Pay"],["街口","街口支付"],["全支付","全支付"],["中油","中油Pay"],["台新","台新Pay"]];
+ const mm=methodMap.find(x=>mRaw.includes(x[0]));if(mm)$("method").value=mm[1];
+ const cRaw=(q.get("card")||"").toLowerCase();
+ let matched="";
+ if(cRaw){const keys=["sport","daway","寰宇","將將","uniopen","中油","open possible","快點","玫瑰giving","gogo","ou","哆啦","樂天","渣打","dawho","j卡","統一企業"];const hit=keys.find(k=>cRaw.includes(k));if(hit){const opt=[...$("card").options].find(o=>o.value.toLowerCase().includes(hit));if(opt){$("card").value=opt.value;matched=opt.value}}}
+ const sceneOpts=[...$("scene").options].map(o=>o.value);
+ if($("method").value==="LINE Pay"){$("scene").value=sceneOpts.find(s=>s.includes("LINE Pay")&&(amt>=1000?s.includes("約1,000"):s.includes("一般金額")))||$("scene").value}
+ else if($("method").value==="Apple Pay"){$("scene").value=sceneOpts.find(s=>s.includes("Apple Pay"))||$("scene").value}
+ renderPreview();
+ const banner=$("shortcutBanner");banner.style.display="block";
+ const sig=[Math.round(amt||0),merchant,matched,$("method").value,new Date().toISOString().slice(0,16)].join("|");
+ if(q.get("auto")==="1"&&amt&&matched&&store.get("lastShortcutSig")!==sig){
+  store.set("lastShortcutSig",sig);
+  const est=estimateReward();
+  records.push({id:Date.now()+"",date:$("date").value,scene:$("scene").value,card:$("card").value,method:$("method").value,scheme:$("scheme").value,registered:false,amount:Math.round(amt),note:merchant,reward:est?`約${est.pts} ${est.point}（${est.rate}%）・${est.when}`:""});
+  save();
+  banner.innerHTML=`<b>已自動記錄一筆</b>：NT$${Math.round(amt).toLocaleString()}・${matched}・${$("method").value}${merchant?"・"+merchant:""}。場景、方案或登錄狀態不對的話，在下方最近記錄刪除後手動重填。`;
+ }else{
+  banner.innerHTML=`<b>已從捷徑帶入</b>${amt?"金額 NT$"+Math.round(amt).toLocaleString():""}${merchant?"・"+merchant:""}。請確認卡片、場景與登錄狀態後按「儲存記錄」。`;
+ }
+})();
 $("reminderList").innerHTML=reminders.map(r=>`<div class="record"><div><b>${r[1]}</b><div class="muted small">${r[2]}</div></div><b>${r[0]}</b></div>`).join("");
 $("payList").innerHTML="<table><tr><th>銀行</th><th>結帳</th><th>繳款</th><th>注意</th></tr>"+payments.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join("")+"</table>";
 let feeChecks={};try{feeChecks=JSON.parse(store.get("feeChecks")||"{}")}catch(e){}
