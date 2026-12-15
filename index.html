@@ -539,9 +539,9 @@ renderRecords();
  const mRaw=(q.get("method")||"").toLowerCase();
  const methodMap=[["apple","Apple Pay"],["line","LINE Pay"],["icash","icash Pay"],["街口","街口支付"],["全支付","全支付"],["中油","中油Pay"],["台新","台新Pay"]];
  const mm=methodMap.find(x=>mRaw.includes(x[0]));if(mm)$("method").value=mm[1];
- const cRaw=(q.get("card")||"").toLowerCase();
+ const cRaw=(q.get("card")||"").toLowerCase().replace(/\s+/g,"");
  let matched="";
- if(cRaw){const keys=["sport","daway","寰宇","將將","uniopen","中油","open possible","快點","玫瑰giving","gogo","台新","ou","哆啦","樂天","渣打","dawho","j卡","統一企業"];const hit=keys.find(k=>cRaw.includes(k));if(hit){const opt=[...$("card").options].find(o=>o.value.toLowerCase().includes(hit));if(opt){$("card").value=opt.value;matched=opt.value}}}
+ if(cRaw){const keys=["sport","daway","寰宇","將將","uniopen","中油","openpossible","快點","玫瑰giving","gogo","台新","ou","哆啦","樂天","渣打","dawho","j卡","統一企業"];const hit=keys.find(k=>cRaw.includes(k));if(hit){const opt=[...$("card").options].find(o=>o.value.toLowerCase().replace(/\s+/g,"").includes(hit));if(opt){$("card").value=opt.value;matched=opt.value}}}
  const sceneOpts=[...$("scene").options].map(o=>o.value);
  if($("method").value==="LINE Pay"){$("scene").value=sceneOpts.find(s=>s.includes("LINE Pay")&&(amt>=1000?s.includes("約1,000"):s.includes("一般金額")))||$("scene").value}
  else if($("method").value==="Apple Pay"){$("scene").value=sceneOpts.find(s=>s.includes("Apple Pay"))||$("scene").value}
@@ -555,7 +555,7 @@ renderRecords();
   save();
   banner.innerHTML=`<b>已自動記錄一筆</b>：NT$${Math.round(amt).toLocaleString()}・${matched}・${$("method").value}${merchant?"・"+merchant:""}。場景、方案或登錄狀態不對的話，在下方最近記錄刪除後手動重填。`;
  }else{
-  banner.innerHTML=`<b>已從捷徑帶入</b>${amt?"金額 NT$"+Math.round(amt).toLocaleString():""}${merchant?"・"+merchant:""}。請確認卡片、場景與登錄狀態後按「儲存記錄」。`;
+  banner.innerHTML=`<b>已從捷徑帶入</b>${amt?"金額 NT$"+Math.round(amt).toLocaleString():""}${merchant?"・"+merchant:""}。請確認卡片、場景與登錄狀態後按「儲存記錄」。${matched?"":`<br>卡片未自動判讀（捷徑帶入的卡片值：「${q.get("card")||"（空）"}」；商家值：「${merchant||"（空）"}」），截圖給米米可修正判讀。`}`;
  }
 })();
 $("reminderList").innerHTML=reminders.map(r=>`<div class="record"><div><b>${r[1]}</b><div class="muted small">${r[2]}</div></div><b>${r[0]}</b></div>`).join("");
